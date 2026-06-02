@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+{% block title %}Объекты гидропоники — SmartGreenhouse{% endblock %}
+{% block header_title %}Объекты гидропоники{% endblock %}
+
+{% block content %}
+<div class="d-flex align-center justify-between mb-2">
+    <h2 class="section-title" style="margin-bottom:0;">Все установки</h2>
+    {% if request.user.is_admin %}
+    <a href="{% url 'greenhouse:unit_create' %}" class="btn btn-primary">+ Добавить объект</a>
+    {% endif %}
+</div>
+
+<div class="unit-cards">
+    {% for unit in object_list %}
+    <div class="unit-card {% if not unit.is_active %}inactive{% endif %} slide-up" style="animation-delay: {{ forloop.counter0 }}50ms;">
+        <div class="unit-card-header">
+            <div>
+                <a href="{% url 'greenhouse:unit_detail' unit.pk %}" class="unit-card-title" style="color:var(--text-main); text-decoration:none;">
+                    {{ unit.name }}
+                </a>
+                <div class="mt-1">
+                    <span class="status-pill info" style="font-size:0.7rem;">{{ unit.get_unit_type_display }}</span>
+                    {% if unit.is_active %}
+                    <span class="status-pill healthy">Активна</span>
+                    {% else %}
+                    <span class="status-pill warning">Неактивна</span>
+                    {% endif %}
+                </div>
+            </div>
+            {% if request.user.is_admin %}
+            <div class="btn-group">
+                <a href="{% url 'greenhouse:unit_update' unit.pk %}" class="btn btn-sm btn-outline" title="Редактировать">✏️</a>
+                <a href="{% url 'greenhouse:unit_delete' unit.pk %}" class="btn btn-sm btn-outline" title="Удалить" style="color:var(--danger);">🗑️</a>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="unit-card-meta">
+            <span>📍 {{ unit.location }}</span>
+            {% if unit.description %}
+            <span class="text-sm">{{ unit.description|truncatewords:15 }}</span>
+            {% endif %}
+        </div>
+
+        {% with reading=unit.latest_reading %}
+        {% if reading %}
+        <div class="unit-card-sensors">
+            <div class="sensor-mini">
+                <div class="sensor-mini-value">{{ reading.temperature }}°</div>
+                <div class="sensor-mini-label">Темп.</div>
+            </div>
+            <div class="sensor-mini">
+                <div class="sensor-mini-value">{{ reading.humidity }}%</div>
+                <div class="sensor-mini-label">Влажн.</div>
+            </div>
+            <div class="sensor-mini">
+                <div class="sensor-mini-value">{{ reading.ph_level }}</div>
+                <div class="sensor-mini-label">pH</div>
+            </div>
+        </div>
+        {% else %}
+        <div class="unit-card-sensors" style="border-top:1px solid var(--border-color); margin-top:12px; padding-top:12px;">
+            <div class="text-center text-muted text-sm" style="grid-column: 1/-1;">Нет данных с датчиков</div>
+        </div>
+        {% endif %}
+        {% endwith %}
+    </div>
+    {% empty %}
+    <div class="empty-state" style="grid-column: 1/-1;">
+        <div class="empty-state-icon">🌿</div>
+        <div class="empty-state-title">Нет объектов гидропоники</div>
+        <div class="empty-state-desc">Создайте первый объект для начала работы</div>
+        {% if request.user.is_admin %}
+        <a href="{% url 'greenhouse:unit_create' %}" class="btn btn-primary">+ Добавить объект</a>
+        {% endif %}
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

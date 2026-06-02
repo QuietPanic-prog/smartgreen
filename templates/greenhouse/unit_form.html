@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block title %}{% if object %}Редактировать{% else %}Создать{% endif %} объект — SmartGreenhouse{% endblock %}
+{% block header_title %}{% if object %}Редактировать объект: {{ object.name }}{% else %}Создать объект гидропоники{% endif %}{% endblock %}
+
+{% block content %}
+<div class="panel" style="max-width:650px;">
+    <form method="post" data-validate-form>
+        {% csrf_token %}
+        <div class="form-group">
+            <label for="id_name">Название *</label>
+            {{ form.name }}
+            {% if form.name.errors %}<ul class="errorlist">{% for e in form.name.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label for="id_unit_type">Тип системы</label>
+                {{ form.unit_type }}
+            </div>
+            <div class="form-group">
+                <label for="id_location">Расположение *</label>
+                {{ form.location }}
+                {% if form.location.errors %}<ul class="errorlist">{% for e in form.location.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+            </div>
+        </div>
+        <div class="form-group">
+            <label for="id_description">Описание</label>
+            {{ form.description }}
+        </div>
+        <div class="form-check">
+            {{ form.is_active }}
+            <label for="id_is_active">Активна</label>
+        </div>
+        <div class="btn-group mt-2">
+            <button type="submit" class="btn btn-primary">💾 Сохранить</button>
+            <a href="{% url 'greenhouse:unit_list' %}" class="btn btn-secondary">Отмена</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

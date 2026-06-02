@@ -1,0 +1,149 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="SmartGreenhouse — распределённая информационная система управления умной теплицей">
+    <title>{% block title %}SmartGreenhouse{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+    <!-- Мобильное меню (бургер) -->
+    <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Открыть меню">
+        <span></span><span></span><span></span>
+    </button>
+
+    <!-- Оверлей для мобильного меню -->
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <!-- Боковое меню -->
+    <aside class="sidebar" id="sidebar">
+        <div class="logo">
+            🌿 SmartGreen
+        </div>
+        <ul class="nav-menu">
+            <li class="nav-item {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+                <a href="{% url 'greenhouse:dashboard' %}">📊 Дашборд</a>
+            </li>
+            <li class="nav-item {% if 'unit' in request.resolver_match.url_name|default:'' %}active{% endif %}">
+                <a href="{% url 'greenhouse:unit_list' %}">🌱 Объекты гидропоники</a>
+            </li>
+            <li class="nav-item {% if 'mode' in request.resolver_match.url_name|default:'' %}active{% endif %}">
+                <a href="{% url 'modes:mode_list' %}">⚙️ Режимы работы</a>
+            </li>
+            <li class="nav-item {% if 'report' in request.resolver_match.url_name|default:'' or 'export' in request.resolver_match.url_name|default:'' %}active{% endif %}">
+                <a href="{% url 'reports:report_dashboard' %}">📑 Аналитические отчёты</a>
+            </li>
+            <li class="nav-item {% if 'notification' in request.resolver_match.url_name|default:'' %}active{% endif %}">
+                <a href="{% url 'notifications:notification_list' %}">
+                    ✉️ Уведомления
+                    <span class="notification-badge" id="notifBadge" style="display:none;"></span>
+                </a>
+            </li>
+            {% if request.user.is_admin %}
+            <li class="nav-item {% if 'simulator' in request.resolver_match.url_name|default:'' or 'control' in request.resolver_match.url_name|default:'' %}active{% endif %}">
+                <a href="{% url 'simulator:control_panel' %}">🤖 Симулятор</a>
+            </li>
+            {% endif %}
+        </ul>
+        <div class="sidebar-footer">
+            <a href="{% url 'accounts:profile' %}" class="sidebar-user">
+                <div class="avatar">{{ request.user.first_name|first|default:"U" }}{{ request.user.last_name|first|default:"" }}</div>
+                <div class="sidebar-user-info">
+                    <span class="sidebar-user-name">{{ request.user.get_full_name|default:request.user.username }}</span>
+                    <span class="sidebar-user-role">{{ request.user.get_role_display }}</span>
+                </div>
+            </a>
+        </div>
+    </aside>
+
+    <!-- Основная часть -->
+    <main class="main-content">
+        <!-- Шапка -->
+        <header>
+            <div class="header-title">{% block header_title %}SmartGreenhouse{% endblock %}</div>
+            <div class="user-profile">
+                <span class="role-badge {% if request.user.role == 'admin' %}role-admin{% endif %}">
+                    {{ request.user.get_role_display }}
+                </span>
+                <span class="user-name">{{ request.user.get_full_name|default:request.user.username }}</span>
+                <form method="post" action="{% url 'accounts:logout' %}" style="display:inline;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-outline" title="Выход">🚪</button>
+                </form>
+            </div>
+        </header>
+
+        <!-- Контент -->
+        <div class="dashboard-container">
+            {% if messages %}
+            <div class="messages-container">
+                {% for message in messages %}
+                <div class="alert alert-{{ message.tags }}" id="msg-{{ forloop.counter }}">
+                    {{ message }}
+                    <button class="alert-close" onclick="this.parentElement.remove()">×</button>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            {% block content %}{% endblock %}
+        </div>
+    </main>
+
+    <script src="{% static 'js/validation.js' %}"></script>
+    <script>
+        // Мобильное меню
+        const menuBtn = document.getElementById('mobileMenuBtn');
+        const sidebar = document.getElementById('sidebar');
+        const overlay = document.getElementById('sidebarOverlay');
+
+        if (menuBtn) {
+            menuBtn.addEventListener('click', () => {
+                sidebar.classList.toggle('open');
+                overlay.classList.toggle('open');
+                menuBtn.classList.toggle('active');
+            });
+        }
+        if (overlay) {
+            overlay.addEventListener('click', () => {
+                sidebar.classList.remove('open');
+                overlay.classList.remove('open');
+                menuBtn.classList.remove('active');
+            });
+        }
+
+        // Обновление счётчика уведомлений
+        function updateNotificationBadge() {
+            fetch('{% url "notifications:unread_count" %}')
+                .then(r => r.json())
+                .then(data => {
+                    const badge = document.getElementById('notifBadge');
+                    if (data.unread_count > 0) {
+                        badge.textContent = data.unread_count;
+                        badge.style.display = 'inline-flex';
+                    } else {
+                        badge.style.display = 'none';
+                    }
+                }).catch(() => {});
+        }
+        {% if request.user.is_authenticated %}
+        updateNotificationBadge();
+        setInterval(updateNotificationBadge, 30000);
+        {% endif %}
+
+        // Авто-скрытие сообщений
+        document.querySelectorAll('.alert').forEach(el => {
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transform = 'translateY(-10px)';
+                setTimeout(() => el.remove(), 300);
+            }, 5000);
+        });
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

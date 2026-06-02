@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+{% block title %}Уведомления — SmartGreenhouse{% endblock %}
+{% block header_title %}Уведомления{% endblock %}
+
+{% block content %}
+<div class="d-flex align-center justify-between mb-2">
+    <h2 class="section-title" style="margin-bottom:0;">Ваши уведомления</h2>
+    {% if object_list %}
+    <form method="post" action="{% url 'notifications:mark_all_read' %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-sm btn-secondary">✅ Отметить все как прочитанные</button>
+    </form>
+    {% endif %}
+</div>
+
+{% for notif in object_list %}
+<div class="panel mb-1 slide-up {% if not notif.is_read %}notification-unread{% endif %}" style="animation-delay:{{ forloop.counter0 }}30ms; {% if not notif.is_read %}border-left: 4px solid var(--primary-color);{% endif %}">
+    <div class="d-flex align-center justify-between">
+        <div class="d-flex align-center gap-1">
+            <span style="font-size:1.3rem;">
+                {% if notif.notification_type == 'sensor_alert' %}⚠️
+                {% elif notif.notification_type == 'mode_change' %}⚙️
+                {% elif notif.notification_type == 'evaluation' %}⭐
+                {% else %}📢{% endif %}
+            </span>
+            <div>
+                <strong {% if not notif.is_read %}style="color:var(--text-main);"{% else %}style="color:var(--text-muted);"{% endif %}>
+                    {{ notif.title }}
+                </strong>
+                <p class="text-sm {% if notif.is_read %}text-muted{% endif %}" style="margin-top:4px;">{{ notif.message }}</p>
+                <div class="text-sm text-muted mt-1">
+                    {{ notif.created_at|date:"d.m.Y H:i" }}
+                    {% if notif.email_sent %} · 📧 Email отправлен{% endif %}
+                </div>
+            </div>
+        </div>
+        {% if not notif.is_read %}
+        <form method="post" action="{% url 'notifications:mark_read' notif.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-sm btn-outline" title="Отметить прочитанным">✓</button>
+        </form>
+        {% endif %}
+    </div>
+</div>
+{% empty %}
+<div class="empty-state">
+    <div class="empty-state-icon">🔔</div>
+    <div class="empty-state-title">Нет уведомлений</div>
+    <div class="empty-state-desc">Уведомления появятся при изменении режимов, отклонении показателей или новых оценках.</div>
+</div>
+{% endfor %}
+
+{% if is_paginated %}
+<div class="pagination mt-2">
+    {% if page_obj.has_previous %}
+    <a href="?page={{ page_obj.previous_page_number }}">← Назад</a>
+    {% endif %}
+    <span class="current">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}
+    <a href="?page={{ page_obj.next_page_number }}">Далее →</a>
+    {% endif %}
+</div>
+{% endif %}
+
+<style>
+.notification-unread { background: linear-gradient(135deg, #F0FDF4 0%, white 100%); }
+</style>
+{% endblock %}

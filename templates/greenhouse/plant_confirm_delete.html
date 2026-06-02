@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}Удалить растение — SmartGreenhouse{% endblock %}
+{% block header_title %}Удаление растения{% endblock %}
+
+{% block content %}
+<div class="panel" style="max-width:500px;">
+    <div class="text-center mb-2">
+        <div style="font-size:3rem;">🌱</div>
+        <h3>Удалить «{{ object.name }}»?</h3>
+        <p class="text-muted mt-1">Растение будет удалено из установки «{{ object.unit.name }}». Это действие необратимо.</p>
+    </div>
+    <form method="post">
+        {% csrf_token %}
+        <div class="btn-group" style="justify-content:center;">
+            <button type="submit" class="btn btn-danger">🗑️ Удалить</button>
+            <a href="{% url 'greenhouse:unit_detail' object.unit.pk %}" class="btn btn-secondary">Отмена</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

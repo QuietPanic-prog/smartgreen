@@ -1,0 +1,189 @@
+{% extends 'base.html' %}
+{% block title %}Симулятор Arduino — SmartGreenhouse{% endblock %}
+{% block header_title %}Симулятор Arduino{% endblock %}
+
+{% block content %}
+<!-- Описание -->
+<div class="alert alert-info mb-2">
+    🤖 <strong>Симулятор датчиков</strong> генерирует реалистичные данные, имитируя работу Arduino-контроллера.
+    Данные отправляются в систему как если бы поступали от реальных датчиков. Выберите установку, сценарий и запустите симуляцию.
+</div>
+
+<div class="panels-grid-equal">
+    <!-- Панель управления -->
+    <div class="panel">
+        <h3 class="section-title">Управление</h3>
+
+        <div class="form-group">
+            <label for="sim_unit">Установка</label>
+            <select id="sim_unit">
+                {% for u in units %}
+                <option value="{{ u.pk }}">{{ u.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="sim_scenario">Сценарий</label>
+            <select id="sim_scenario">
+                <option value="normal">🟢 Нормальная работа</option>
+                <option value="ideal">✨ Идеальные условия</option>
+                <option value="overheat">🔥 Перегрев</option>
+                <option value="low_ph">⚗️ Низкий pH</option>
+                <option value="drought">🏜️ Засуха</option>
+            </select>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="sim_duration">Длительность (сек)</label>
+                <input type="number" id="sim_duration" value="300" min="30" max="3600">
+            </div>
+            <div class="form-group">
+                <label for="sim_interval">Интервал (сек)</label>
+                <input type="number" id="sim_interval" value="10" min="3" max="60">
+            </div>
+        </div>
+
+        <div class="btn-group mt-2">
+            <button class="btn btn-primary" id="btnStart" onclick="startSimulation()">▶️ Запустить</button>
+            <button class="btn btn-danger" id="btnStop" onclick="stopSimulation()" disabled>⏹️ Остановить</button>
+        </div>
+    </div>
+
+    <!-- Статус -->
+    <div class="panel">
+        <h3 class="section-title">Статус симуляции</h3>
+        <div id="simStatus">
+            <div class="empty-state" style="padding:24px;">
+                <div class="empty-state-icon">⏸️</div>
+                <div class="empty-state-title">Симуляция не запущена</div>
+                <div class="empty-state-desc">Выберите параметры и нажмите «Запустить»</div>
+            </div>
+        </div>
+
+        <div id="simLog" style="display:none; margin-top:16px;">
+            <h4 class="text-sm text-muted mb-1">Лог событий:</h4>
+            <div id="logContainer" style="max-height:250px; overflow-y:auto; background:#F9FAFB; border-radius:8px; padding:12px; font-family:monospace; font-size:0.8rem; line-height:1.6;">
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+(function() {
+    let statusTimer = null;
+
+    function getCookie(name) {
+        let val = null;
+        document.cookie.split(';').forEach(c => {
+            c = c.trim();
+            if (c.startsWith(name + '=')) val = decodeURIComponent(c.substring(name.length + 1));
+        });
+        return val;
+    }
+
+    function log(msg) {
+        const container = document.getElementById('logContainer');
+        const simLog = document.getElementById('simLog');
+        simLog.style.display = 'block';
+        const time = new Date().toLocaleTimeString('ru-RU');
+        container.innerHTML += `<div>[${time}] ${msg}</div>`;
+        container.scrollTop = container.scrollHeight;
+    }
+
+    window.startSimulation = function() {
+        const data = {
+            unit_id: document.getElementById('sim_unit').value,
+            scenario: document.getElementById('sim_scenario').value,
+            duration: document.getElementById('sim_duration').value,
+            interval: document.getElementById('sim_interval').value,
+        };
+
+        fetch('{% url "simulator:start" %}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken'),
+            },
+            body: JSON.stringify(data)
+        })
+        .then(r => r.json())
+        .then(resp => {
+            if (resp.success) {
+                log('✅ ' + resp.message);
+                document.getElementById('btnStart').disabled = true;
+                document.getElementById('btnStop').disabled = false;
+                startStatusPolling();
+            } else {
+                log('❌ ' + resp.message);
+            }
+        })
+        .catch(err => log('❌ Ошибка: ' + err));
+    };
+
+    window.stopSimulation = function() {
+        const unitId = document.getElementById('sim_unit').value;
+        fetch('{% url "simulator:stop" %}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken'),
+            },
+            body: JSON.stringify({ unit_id: unitId })
+        })
+        .then(r => r.json())
+        .then(resp => {
+            log(resp.success ? '⏹️ ' + resp.message : '❌ ' + resp.message);
+            document.getElementById('btnStart').disabled = false;
+            document.getElementById('btnStop').disabled = true;
+            stopStatusPolling();
+        })
+        .catch(err => log('❌ Ошибка: ' + err));
+    };
+
+    function checkStatus() {
+        fetch('{% url "simulator:status" %}')
+        .then(r => r.json())
+        .then(data => {
+            const statusEl = document.getElementById('simStatus');
+            if (data.simulations && Object.keys(data.simulations).length > 0) {
+                let html = '';
+                for (const [unitId, info] of Object.entries(data.simulations)) {
+                    html += `<div class="stat-card" style="border-top-color:var(--primary-color); margin-bottom:8px;">
+                        <div class="stat-title">Установка #${unitId}</div>
+                        <div class="text-sm">Сценарий: <strong>${info.scenario}</strong></div>
+                        <div class="text-sm">Запущена: ${info.started_at || '—'}</div>
+                        <div class="stat-desc">🟢 Работает</div>
+                    </div>`;
+                }
+                statusEl.innerHTML = html;
+                document.getElementById('btnStart').disabled = true;
+                document.getElementById('btnStop').disabled = false;
+            } else {
+                statusEl.innerHTML = `<div class="text-center text-muted" style="padding:24px;">⏸️ Нет активных симуляций</div>`;
+                document.getElementById('btnStart').disabled = false;
+                document.getElementById('btnStop').disabled = true;
+                stopStatusPolling();
+            }
+        })
+        .catch(() => {});
+    }
+
+    function startStatusPolling() {
+        if (statusTimer) clearInterval(statusTimer);
+        statusTimer = setInterval(checkStatus, 5000);
+    }
+
+    function stopStatusPolling() {
+        if (statusTimer) {
+            clearInterval(statusTimer);
+            statusTimer = null;
+        }
+    }
+
+    // Проверяем статус при загрузке
+    checkStatus();
+})();
+</script>
+{% endblock %}

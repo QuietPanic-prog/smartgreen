@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% block title %}Журнал оценок — SmartGreenhouse{% endblock %}
+{% block header_title %}Журнал оценок{% endblock %}
+
+{% block content %}
+<div class="panel">
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>Дата</th>
+                    <th>Растение</th>
+                    <th>Режим</th>
+                    <th>Оценка</th>
+                    <th>Состояние</th>
+                    <th>Комментарий</th>
+                    <th>Оценщик</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ev in object_list %}
+                <tr class="slide-up" style="animation-delay:{{ forloop.counter0 }}30ms;">
+                    <td>{{ ev.evaluated_at|date:"d.m.Y" }}</td>
+                    <td><strong>{{ ev.plant.name }}</strong></td>
+                    <td>{{ ev.assignment.mode.name }}</td>
+                    <td>
+                        <strong>{{ ev.rating }}</strong> / 10
+                    </td>
+                    <td><span class="status-pill {{ ev.plant_health }}">{{ ev.get_plant_health_display }}</span></td>
+                    <td class="text-sm">{{ ev.comment|truncatewords:12|default:"—" }}</td>
+                    <td class="text-sm text-muted">{{ ev.evaluator.get_full_name|default:ev.evaluator.username }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="7" class="text-center text-muted" style="padding:32px;">
+                    <div class="empty-state-icon">📝</div>
+                    <div>Нет записей оценок</div>
+                </td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if is_paginated %}
+    <div class="pagination mt-2">
+        {% if page_obj.has_previous %}
+        <a href="?page={{ page_obj.previous_page_number }}">← Назад</a>
+        {% endif %}
+        <span class="current">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}">Далее →</a>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

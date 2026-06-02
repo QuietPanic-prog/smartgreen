@@ -1,0 +1,89 @@
+{% extends 'base_auth.html' %}
+{% block title %}Регистрация — SmartGreenhouse{% endblock %}
+{% block auth_subtitle %}Создайте аккаунт{% endblock %}
+
+{% block auth_content %}
+<form method="post" data-validate-form>
+    {% csrf_token %}
+
+    <div class="form-group">
+        <label for="id_username">Имя пользователя *</label>
+        <input type="text" name="username" id="id_username" required
+               data-validate="required,minLength:3,maxLength:150"
+               placeholder="Логин" value="{{ form.username.value|default:'' }}">
+        {% if form.username.errors %}
+        <ul class="errorlist">{% for e in form.username.errors %}<li>{{ e }}</li>{% endfor %}</ul>
+        {% endif %}
+    </div>
+
+    <div class="form-group">
+        <label for="id_email">Email *</label>
+        <input type="email" name="email" id="id_email" required
+               data-validate="required,email"
+               placeholder="email@example.com" value="{{ form.email.value|default:'' }}">
+        {% if form.email.errors %}
+        <ul class="errorlist">{% for e in form.email.errors %}<li>{{ e }}</li>{% endfor %}</ul>
+        {% endif %}
+    </div>
+
+    <div class="form-row">
+        <div class="form-group">
+            <label for="id_last_name">Фамилия *</label>
+            <input type="text" name="last_name" id="id_last_name" required
+                   data-validate="required" value="{{ form.last_name.value|default:'' }}">
+            {% if form.last_name.errors %}
+            <ul class="errorlist">{% for e in form.last_name.errors %}<li>{{ e }}</li>{% endfor %}</ul>
+            {% endif %}
+        </div>
+        <div class="form-group">
+            <label for="id_first_name">Имя *</label>
+            <input type="text" name="first_name" id="id_first_name" required
+                   data-validate="required" value="{{ form.first_name.value|default:'' }}">
+            {% if form.first_name.errors %}
+            <ul class="errorlist">{% for e in form.first_name.errors %}<li>{{ e }}</li>{% endfor %}</ul>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="form-row">
+        <div class="form-group">
+            <label for="id_patronymic">Отчество</label>
+            <input type="text" name="patronymic" id="id_patronymic"
+                   value="{{ form.patronymic.value|default:'' }}">
+        </div>
+        <div class="form-group">
+            <label for="id_phone">Телефон</label>
+            <input type="tel" name="phone" id="id_phone"
+                   data-validate="phone"
+                   placeholder="+7 (___) ___-__-__" value="{{ form.phone.value|default:'' }}">
+            {% if form.phone.errors %}
+            <ul class="errorlist">{% for e in form.phone.errors %}<li>{{ e }}</li>{% endfor %}</ul>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="form-group">
+        <label for="id_password1">Пароль *</label>
+        <input type="password" name="password1" id="id_password1" required
+               data-validate="required,minLength:8" placeholder="Минимум 8 символов">
+        {% if form.password1.errors %}
+        <ul class="errorlist">{% for e in form.password1.errors %}<li>{{ e }}</li>{% endfor %}</ul>
+        {% endif %}
+    </div>
+
+    <div class="form-group">
+        <label for="id_password2">Подтверждение пароля *</label>
+        <input type="password" name="password2" id="id_password2" required
+               data-validate="required" placeholder="Повторите пароль">
+        {% if form.password2.errors %}
+        <ul class="errorlist">{% for e in form.password2.errors %}<li>{{ e }}</li>{% endfor %}</ul>
+        {% endif %}
+    </div>
+
+    <button type="submit" class="btn btn-primary">📝 Зарегистрироваться</button>
+</form>
+{% endblock %}
+
+{% block auth_footer %}
+Уже есть аккаунт? <a href="{% url 'accounts:login' %}">Войти</a>
+{% endblock %}

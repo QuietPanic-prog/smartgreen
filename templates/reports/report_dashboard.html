@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+{% block title %}Аналитические отчёты — SmartGreenhouse{% endblock %}
+{% block header_title %}Аналитические отчёты{% endblock %}
+
+{% block content %}
+<!-- Фильтры -->
+<form method="get" class="filters-bar">
+    <div class="form-group">
+        <label for="date_from">Дата от</label>
+        <input type="date" name="date_from" id="date_from" value="{{ filters.date_from|default:'' }}">
+    </div>
+    <div class="form-group">
+        <label for="date_to">Дата до</label>
+        <input type="date" name="date_to" id="date_to" value="{{ filters.date_to|default:'' }}">
+    </div>
+    <div class="form-group">
+        <label for="unit_id">Установка</label>
+        <select name="unit_id" id="unit_id">
+            <option value="">Все установки</option>
+            {% for u in units %}
+            <option value="{{ u.pk }}" {% if filters.unit_id == u.pk|stringformat:"d" %}selected{% endif %}>{{ u.name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <button type="submit" class="btn btn-primary btn-sm">🔍 Применить</button>
+</form>
+
+<!-- Сводная статистика -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-title">Всего замеров</div>
+        <div class="stat-value">{{ stats.total_readings|default:"0" }}</div>
+        <div class="stat-desc">За выбранный период</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-title">Средняя температура</div>
+        <div class="stat-value">{{ stats.avg_temp|floatformat:1|default:"—" }} °C</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-title">Средний pH</div>
+        <div class="stat-value">{{ stats.avg_ph|floatformat:2|default:"—" }}</div>
+    </div>
+    <div class="stat-card info">
+        <div class="stat-title">Средняя оценка</div>
+        <div class="stat-value">{{ stats.avg_rating|floatformat:1|default:"—" }}</div>
+        <div class="stat-desc">По всем оценкам</div>
+    </div>
+</div>
+
+<!-- Таблицы -->
+<div class="panels-grid">
+    <div class="panel">
+        <h3 class="section-title">Режимы за период</h3>
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr><th>Режим</th><th>Установка</th><th>Начало</th><th>Конец</th><th>Ср. оценка</th></tr>
+                </thead>
+                <tbody>
+                    {% for m in mode_usage %}
+                    <tr>
+                        <td><strong>{{ m.mode__name }}</strong></td>
+                        <td>{{ m.unit__name }}</td>
+                        <td>{{ m.started_at|date:"d.m.Y" }}</td>
+                        <td>{{ m.ended_at|date:"d.m.Y"|default:"Активен" }}</td>
+                        <td>{{ m.avg_rating|floatformat:1|default:"—" }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="5" class="text-center text-muted">Нет данных</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="panel">
+        <h3 class="section-title">Наиболее эффективные</h3>
+        {% for mode in top_modes %}
+        <div class="d-flex align-center justify-between mb-1" style="padding:10px; border-radius:8px; background:var(--bg-color);">
+            <div>
+                <strong>{{ mode.name }}</strong>
+                <div class="text-sm text-muted">{{ mode.eval_count }} оцен{{ mode.eval_count|pluralize:"ка,ки,ок" }}</div>
+            </div>
+            <div style="font-size:1.3rem; font-weight:700; color:var(--primary-color);">
+                {{ mode.avg_rating|floatformat:1 }}
+            </div>
+        </div>
+        {% empty %}
+        <p class="text-muted text-center">Нет оценок</p>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Экспорт -->
+<div class="panel mt-2">
+    <h3 class="section-title">Экспорт отчётов</h3>
+    <p class="text-sm text-muted mb-2">Скачайте отчёт за выбранный период в формате Excel или PDF.</p>
+    <div class="btn-group">
+        <a href="{% url 'reports:export_excel' %}?{{ request.GET.urlencode }}" class="btn btn-primary">📥 Экспорт в Excel</a>
+        <a href="{% url 'reports:export_pdf' %}?{{ request.GET.urlencode }}" class="btn btn-secondary">📥 Экспорт в PDF</a>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends 'base_auth.html' %}
+{% block title %}403 — Доступ запрещён{% endblock %}
+{% block auth_subtitle %}Ошибка 403{% endblock %}
+{% block auth_content %}
+<div style="text-align:center; padding: 20px 0;">
+    <div style="font-size: 4rem; margin-bottom: 16px;">🔒</div>
+    <h2 style="margin-bottom: 8px;">Доступ запрещён</h2>
+    <p style="color: var(--text-muted); margin-bottom: 24px;">У вас недостаточно прав для просмотра этой страницы.</p>
+    <a href="{% url 'greenhouse:dashboard' %}" class="btn btn-primary" style="display:inline-block; width:auto; padding: 10px 24px;">← Вернуться на дашборд</a>
+</div>
+{% endblock %}

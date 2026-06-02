@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% block title %}Назначить режим — SmartGreenhouse{% endblock %}
+{% block header_title %}Назначить режим{% endblock %}
+
+{% block content %}
+<div class="panel" style="max-width:550px;">
+    <h3 class="section-title">Установка: {{ unit.name }}</h3>
+
+    {% if current_assignment %}
+    <div class="alert alert-info mb-2">
+        Текущий режим: <strong>{{ current_assignment.mode.name }}</strong>
+        (с {{ current_assignment.started_at|date:"d.m.Y H:i" }})
+    </div>
+    {% endif %}
+
+    <form method="post" data-validate-form>
+        {% csrf_token %}
+
+        <div class="form-group">
+            <label for="id_mode">Выберите новый режим *</label>
+            {{ form.mode }}
+            {% if form.mode.errors %}<ul class="errorlist">{% for e in form.mode.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+        </div>
+
+        {% if form.non_field_errors %}
+        <ul class="errorlist mb-1">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>
+        {% endif %}
+
+        <div class="btn-group mt-2">
+            <button type="submit" class="btn btn-primary">⚙️ Назначить режим</button>
+            <a href="{% url 'greenhouse:unit_detail' unit.pk %}" class="btn btn-secondary">Отмена</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

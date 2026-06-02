@@ -1,0 +1,177 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Дашборд — SmartGreenhouse{% endblock %}
+{% block header_title %}Дашборд{% endblock %}
+
+{% block content %}
+<div data-dashboard>
+
+    <!-- Заголовок с индикатором -->
+    <div class="d-flex align-center justify-between mb-2">
+        <h2 class="section-title" style="margin-bottom:0;">Текущие показатели среды</h2>
+        <div class="d-flex align-center gap-1">
+            <span id="liveIndicator">LIVE</span>
+            <button class="btn btn-sm btn-outline" id="refreshDashboard" title="Обновить">🔄</button>
+        </div>
+    </div>
+
+    {% for unit in units %}
+    <div class="mb-3 fade-in" style="animation-delay: {{ forloop.counter0 }}00ms;">
+        <!-- Заголовок установки -->
+        <div class="d-flex align-center gap-1 mb-1">
+            <h3 style="font-size:1.05rem;">
+                <a href="{% url 'greenhouse:unit_detail' unit.pk %}" style="color:var(--text-main);">
+                    🌱 {{ unit.name }}
+                </a>
+            </h3>
+            {% if unit.active_mode %}
+            <span class="status-pill info">{{ unit.active_mode.mode.name }}</span>
+            {% endif %}
+            {% if not unit.is_active %}
+            <span class="status-pill warning">Неактивна</span>
+            {% endif %}
+        </div>
+
+        <!-- Карточки датчиков -->
+        <div class="stats-grid" data-unit-id="{{ unit.id }}">
+            {% with reading=unit.latest_reading %}
+            <div class="stat-card {% if reading and unit.active_mode and reading.temperature > unit.active_mode.mode.target_temp_max or reading and unit.active_mode and reading.temperature < unit.active_mode.mode.target_temp_min %}danger{% endif %}">
+                <div class="stat-title">Температура раствора</div>
+                <div class="stat-value" data-sensor="temperature">
+                    {% if reading %}{{ reading.temperature }} °C{% else %}-- °C{% endif %}
+                </div>
+                <div class="stat-desc" data-sensor-status>
+                    {% if reading and unit.active_mode %}
+                        {% if reading.temperature >= unit.active_mode.mode.target_temp_min and reading.temperature <= unit.active_mode.mode.target_temp_max %}
+                            В пределах нормы
+                        {% elif reading.temperature > unit.active_mode.mode.target_temp_max %}
+                            ↑ Выше нормы (макс {{ unit.active_mode.mode.target_temp_max }}°C)
+                        {% else %}
+                            ↓ Ниже нормы (мин {{ unit.active_mode.mode.target_temp_min }}°C)
+                        {% endif %}
+                    {% elif reading %}В пределах нормы{% else %}Нет данных{% endif %}
+                </div>
+            </div>
+
+            <div class="stat-card {% if reading and unit.active_mode and reading.humidity < unit.active_mode.mode.target_humidity_min %}warning{% endif %}">
+                <div class="stat-title">Влажность воздуха</div>
+                <div class="stat-value" data-sensor="humidity">
+                    {% if reading %}{{ reading.humidity }} %{% else %}-- %{% endif %}
+                </div>
+                <div class="stat-desc">
+                    {% if reading and unit.active_mode %}
+                        {% if reading.humidity >= unit.active_mode.mode.target_humidity_min and reading.humidity <= unit.active_mode.mode.target_humidity_max %}
+                            Оптимально
+                        {% elif reading.humidity < unit.active_mode.mode.target_humidity_min %}
+                            ↓ Ниже целевой ({{ unit.active_mode.mode.target_humidity_min }}%)
+                        {% else %}
+                            ↑ Выше целевой ({{ unit.active_mode.mode.target_humidity_max }}%)
+                        {% endif %}
+                    {% elif reading %}Оптимально{% else %}Нет данных{% endif %}
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-title">Уровень pH</div>
+                <div class="stat-value" data-sensor="ph_level">
+                    {% if reading %}{{ reading.ph_level }}{% else %}--{% endif %}
+                </div>
+                <div class="stat-desc">
+                    {% if reading %}Оптимально{% else %}Нет данных{% endif %}
+                </div>
+            </div>
+
+            <div class="stat-card info">
+                <div class="stat-title">Текущий режим</div>
+                <div class="stat-value" style="font-size:1.4rem;">
+                    {% if unit.active_mode %}{{ unit.active_mode.mode.name }}{% else %}Не назначен{% endif %}
+                </div>
+                <div class="stat-desc">
+                    {% if unit.active_mode %}
+                        Интервал полива: {{ unit.active_mode.mode.watering_interval }} мин
+                    {% else %}
+                        <a href="{% url 'modes:assign_mode' unit.pk %}">Назначить режим →</a>
+                    {% endif %}
+                </div>
+            </div>
+            {% endwith %}
+        </div>
+    </div>
+    {% empty %}
+    <div class="empty-state">
+        <div class="empty-state-icon">🌿</div>
+        <div class="empty-state-title">Нет объектов гидропоники</div>
+        <div class="empty-state-desc">Создайте первый объект для начала работы</div>
+        {% if request.user.is_admin %}
+        <a href="{% url 'greenhouse:unit_create' %}" class="btn btn-primary">+ Добавить объект</a>
+        {% endif %}
+    </div>
+    {% endfor %}
+
+    <!-- Нижняя часть: Журнал и Управление -->
+    {% if units %}
+    <div class="panels-grid">
+        <!-- Журнал оценок -->
+        <div class="panel">
+            <h3 class="section-title">Последние записи журнала</h3>
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Дата</th>
+                            <th>Растение</th>
+                            <th>Состояние</th>
+                            <th>Эффективность</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for ev in recent_evaluations %}
+                        <tr>
+                            <td>{{ ev.evaluated_at|date:"d M Y" }}</td>
+                            <td>{{ ev.plant.name }}</td>
+                            <td>
+                                <span class="status-pill {{ ev.plant_health }}">
+                                    {{ ev.get_plant_health_display }}
+                                </span>
+                            </td>
+                            <td>{{ ev.rating }} / 10</td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="4" class="text-center text-muted" style="padding:24px;">Нет записей</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% if recent_evaluations %}
+            <div class="mt-1">
+                <a href="{% url 'modes:evaluation_list' %}" class="text-sm">Все записи →</a>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Быстрое управление -->
+        <div class="panel">
+            <h3 class="section-title">Быстрое управление</h3>
+            <a href="{% url 'greenhouse:unit_list' %}" class="btn btn-primary btn-block mb-1">🌱 Объекты гидропоники</a>
+            <a href="{% url 'modes:mode_list' %}" class="btn btn-secondary btn-block mb-1">⚙️ Режимы работы</a>
+            <a href="{% url 'modes:evaluation_list' %}" class="btn btn-secondary btn-block mb-1">📝 Журнал оценок</a>
+
+            <div style="margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border-color);">
+                <p class="text-sm text-muted mb-1">Экспорт отчётов:</p>
+                <div class="btn-group">
+                    <a href="{% url 'reports:export_excel' %}" class="btn btn-secondary btn-sm">📥 Excel</a>
+                    <a href="{% url 'reports:export_pdf' %}" class="btn btn-secondary btn-sm">📥 PDF</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/dashboard.js' %}"></script>
+{% endblock %}

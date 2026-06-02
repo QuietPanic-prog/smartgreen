@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% block title %}Профиль — SmartGreenhouse{% endblock %}
+{% block header_title %}Профиль{% endblock %}
+
+{% block content %}
+<div class="panel" style="max-width: 600px;">
+    <h3 class="section-title">Редактирование профиля</h3>
+    <form method="post" data-validate-form>
+        {% csrf_token %}
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="id_last_name">Фамилия</label>
+                {{ form.last_name }}
+            </div>
+            <div class="form-group">
+                <label for="id_first_name">Имя</label>
+                {{ form.first_name }}
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="id_patronymic">Отчество</label>
+            {{ form.patronymic }}
+        </div>
+
+        <div class="form-group">
+            <label for="id_email">Email</label>
+            {{ form.email }}
+            {% if form.email.errors %}
+            <ul class="errorlist">{% for e in form.email.errors %}<li>{{ e }}</li>{% endfor %}</ul>
+            {% endif %}
+        </div>
+
+        <div class="form-group">
+            <label for="id_phone">Телефон</label>
+            {{ form.phone }}
+        </div>
+
+        <div class="form-check">
+            {{ form.email_notifications }}
+            <label for="id_email_notifications">Получать email-уведомления</label>
+        </div>
+
+        <div class="btn-group">
+            <button type="submit" class="btn btn-primary">💾 Сохранить</button>
+            <a href="{% url 'greenhouse:dashboard' %}" class="btn btn-secondary">Отмена</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

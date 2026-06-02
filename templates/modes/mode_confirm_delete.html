@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block title %}Удалить режим — SmartGreenhouse{% endblock %}
+{% block header_title %}Удаление режима{% endblock %}
+{% block content %}
+<div class="panel" style="max-width:500px;">
+    <div class="text-center mb-2">
+        <div style="font-size:3rem;">⚠️</div>
+        <h3>Удалить режим «{{ object.name }}»?</h3>
+        <p class="text-muted mt-1">Все назначения этого режима будут удалены. Это действие необратимо.</p>
+    </div>
+    <form method="post">
+        {% csrf_token %}
+        <div class="btn-group" style="justify-content:center;">
+            <button type="submit" class="btn btn-danger">🗑️ Удалить</button>
+            <a href="{% url 'modes:mode_list' %}" class="btn btn-secondary">Отмена</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% block title %}Режимы работы — SmartGreenhouse{% endblock %}
+{% block header_title %}Режимы работы{% endblock %}
+
+{% block content %}
+<div class="d-flex align-center justify-between mb-2">
+    <h2 class="section-title" style="margin-bottom:0;">Доступные режимы</h2>
+    {% if request.user.is_admin %}
+    <a href="{% url 'modes:mode_create' %}" class="btn btn-primary">+ Создать режим</a>
+    {% endif %}
+</div>
+
+<div class="panel">
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>Название</th>
+                    <th>Температура (°C)</th>
+                    <th>Влажность (%)</th>
+                    <th>pH</th>
+                    <th>Полив (мин)</th>
+                    <th>Свет (ч)</th>
+                    {% if request.user.is_admin %}<th>Действия</th>{% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for mode in object_list %}
+                <tr>
+                    <td>
+                        <strong>{{ mode.name }}</strong>
+                        {% if mode.is_system_default %}<span class="status-pill info" style="font-size:0.65rem;">Системный</span>{% endif %}
+                        {% if mode.description %}<br><span class="text-sm text-muted">{{ mode.description|truncatewords:10 }}</span>{% endif %}
+                    </td>
+                    <td>{{ mode.target_temp_min }} — {{ mode.target_temp_max }}</td>
+                    <td>{{ mode.target_humidity_min }} — {{ mode.target_humidity_max }}</td>
+                    <td>{{ mode.target_ph_min }} — {{ mode.target_ph_max }}</td>
+                    <td>{{ mode.watering_interval }}</td>
+                    <td>{{ mode.light_hours }}</td>
+                    {% if request.user.is_admin %}
+                    <td>
+                        <div class="btn-group">
+                            <a href="{% url 'modes:mode_update' mode.pk %}" class="btn btn-sm btn-outline">✏️</a>
+                            {% if not mode.is_system_default %}
+                            <a href="{% url 'modes:mode_delete' mode.pk %}" class="btn btn-sm btn-outline" style="color:var(--danger);">🗑️</a>
+                            {% endif %}
+                        </div>
+                    </td>
+                    {% endif %}
+                </tr>
+                {% empty %}
+                <tr><td colspan="7" class="text-center text-muted" style="padding:32px;">Нет доступных режимов</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

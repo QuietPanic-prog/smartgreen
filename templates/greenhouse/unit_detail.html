@@ -1,0 +1,161 @@
+{% extends 'base.html' %}
+{% block title %}{{ object.name }} — SmartGreenhouse{% endblock %}
+{% block header_title %}{{ object.name }}{% endblock %}
+
+{% block content %}
+<!-- Инфо и режим -->
+<div class="panels-grid-equal mb-2">
+    <div class="panel">
+        <h3 class="section-title">Информация</h3>
+        <table>
+            <tr><td class="text-muted" style="width:40%;">Тип системы</td><td>{{ object.get_unit_type_display }}</td></tr>
+            <tr><td class="text-muted">Расположение</td><td>{{ object.location }}</td></tr>
+            <tr><td class="text-muted">Статус</td><td>
+                {% if object.is_active %}<span class="status-pill healthy">Активна</span>
+                {% else %}<span class="status-pill warning">Неактивна</span>{% endif %}
+            </td></tr>
+            <tr><td class="text-muted">Создана</td><td>{{ object.created_at|date:"d.m.Y H:i" }}</td></tr>
+            {% if object.created_by %}<tr><td class="text-muted">Создатель</td><td>{{ object.created_by.get_full_name }}</td></tr>{% endif %}
+        </table>
+        {% if object.description %}
+        <p class="text-sm text-muted mt-2">{{ object.description }}</p>
+        {% endif %}
+    </div>
+
+    <div class="panel">
+        <h3 class="section-title">Текущий режим</h3>
+        {% if active_mode %}
+        <div class="stat-card info" style="box-shadow:none; border-top:none; padding:16px;">
+            <div class="stat-title">{{ active_mode.mode.name }}</div>
+            <div class="text-sm mt-1">
+                🌡️ {{ active_mode.mode.target_temp_min }}–{{ active_mode.mode.target_temp_max }}°C &nbsp;
+                💧 {{ active_mode.mode.target_humidity_min }}–{{ active_mode.mode.target_humidity_max }}% &nbsp;
+                ⚗️ pH {{ active_mode.mode.target_ph_min }}–{{ active_mode.mode.target_ph_max }}
+            </div>
+            <div class="text-sm text-muted mt-1">
+                Полив: каждые {{ active_mode.mode.watering_interval }} мин | Свет: {{ active_mode.mode.light_hours }}ч
+            </div>
+            <div class="text-sm text-muted mt-1">С {{ active_mode.started_at|date:"d.m.Y H:i" }}</div>
+        </div>
+        {% else %}
+        <p class="text-muted">Режим не назначен</p>
+        {% endif %}
+        <a href="{% url 'modes:assign_mode' object.pk %}" class="btn btn-primary btn-sm mt-1">⚙️ Сменить режим</a>
+    </div>
+</div>
+
+<!-- Текущие показатели -->
+{% if latest_reading %}
+<h3 class="section-title">Текущие показатели</h3>
+<div class="stats-grid mb-2" data-unit-id="{{ object.id }}">
+    <div class="stat-card">
+        <div class="stat-title">Температура</div>
+        <div class="stat-value" data-sensor="temperature">{{ latest_reading.temperature }} °C</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-title">Влажность</div>
+        <div class="stat-value" data-sensor="humidity">{{ latest_reading.humidity }} %</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-title">pH</div>
+        <div class="stat-value" data-sensor="ph_level">{{ latest_reading.ph_level }}</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-title">EC</div>
+        <div class="stat-value" data-sensor="ec_level">{{ latest_reading.ec_level }}</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-title">Уровень воды</div>
+        <div class="stat-value" data-sensor="water_level">{{ latest_reading.water_level }} %</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-title">Освещённость</div>
+        <div class="stat-value" data-sensor="light_intensity">{{ latest_reading.light_intensity }} lux</div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Растения -->
+<div class="panel mb-2">
+    <div class="panel-header">
+        <h3 class="section-title" style="margin:0;">Растения</h3>
+        {% if request.user.is_admin %}
+        <a href="{% url 'greenhouse:plant_create' object.pk %}" class="btn btn-sm btn-primary">+ Добавить</a>
+        {% endif %}
+    </div>
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>Название</th>
+                    <th>Сорт</th>
+                    <th>Стадия</th>
+                    <th>Состояние</th>
+                    <th>Дата посадки</th>
+                    {% if request.user.is_admin %}<th>Действия</th>{% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for plant in plants %}
+                <tr>
+                    <td><strong>{{ plant.name }}</strong></td>
+                    <td>{{ plant.variety|default:"—" }}</td>
+                    <td><span class="status-pill info">{{ plant.get_growth_stage_display }}</span></td>
+                    <td><span class="status-pill {{ plant.health_status }}">{{ plant.get_health_status_display }}</span></td>
+                    <td>{{ plant.planted_date|date:"d.m.Y" }}</td>
+                    {% if request.user.is_admin %}
+                    <td>
+                        <div class="btn-group">
+                            <a href="{% url 'greenhouse:plant_update' plant.pk %}" class="btn btn-sm btn-outline">✏️</a>
+                            <a href="{% url 'greenhouse:plant_delete' plant.pk %}" class="btn btn-sm btn-outline" style="color:var(--danger);">🗑️</a>
+                        </div>
+                    </td>
+                    {% endif %}
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="text-center text-muted" style="padding:24px;">Нет растений</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Оценка и история -->
+<div class="panels-grid">
+    <div class="panel">
+        <h3 class="section-title">История показателей (последние 20)</h3>
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr><th>Время</th><th>Темп.</th><th>Влажн.</th><th>pH</th><th>EC</th><th>Вода</th></tr>
+                </thead>
+                <tbody>
+                    {% for r in sensor_readings %}
+                    <tr>
+                        <td>{{ r.timestamp|date:"d.m H:i" }}</td>
+                        <td>{{ r.temperature }}°</td>
+                        <td>{{ r.humidity }}%</td>
+                        <td>{{ r.ph_level }}</td>
+                        <td>{{ r.ec_level }}</td>
+                        <td>{{ r.water_level }}%</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="6" class="text-center text-muted">Нет данных</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="panel">
+        <h3 class="section-title">Действия</h3>
+        {% if active_mode %}
+        <a href="{% url 'modes:evaluate' active_mode.pk %}" class="btn btn-primary btn-block mb-1">📝 Добавить оценку</a>
+        {% endif %}
+        <a href="{% url 'modes:assign_mode' object.pk %}" class="btn btn-secondary btn-block mb-1">⚙️ Сменить режим</a>
+        <a href="{% url 'modes:evaluation_list_by_unit' object.pk %}" class="btn btn-secondary btn-block mb-1">📊 Оценки по установке</a>
+        <a href="{% url 'reports:export_excel' %}?unit_id={{ object.pk }}" class="btn btn-secondary btn-block mb-1">📥 Экспорт Excel</a>
+        <a href="{% url 'reports:export_pdf' %}?unit_id={{ object.pk }}" class="btn btn-secondary btn-block">📥 Экспорт PDF</a>
+    </div>
+</div>
+{% endblock %}
